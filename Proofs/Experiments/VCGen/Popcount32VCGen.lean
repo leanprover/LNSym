@@ -55,22 +55,24 @@ theorem popcount32_vcgen (s0 : ArmState) :
   vcgen
   -- One VC per instruction (its side conditions) and one for the postcondition.
   -- `arm_vc_step` closes the former from the facts each step hands forward. The
-  -- latter alone substitutes the ghost `s0` (doing so in every VC would make the
-  -- cost quadratic) and is reduced by `arm_vc_final` to the three parts below.
+  -- latter is reduced by `arm_vc_final` to the three parts below.
   all_goals first
     | arm_vc_step
-    | (obtain ⟨rfl, _⟩ := ‹_ = s0 ∧ _›; arm_vc_final)
-  refine ⟨?_, ?_, ?_⟩
+    | arm_vc_final
+  -- (v4.36) `vcgen` now splits the postcondition's conjunction into separate VCs,
+  -- so the three parts below already arrive as three goals, with their binders
+  -- already introduced (hence no `intro`). (v4.37) `vcgen` also substitutes the
+  -- ghost `s0` itself, so the postcondition VC no longer starts with
+  -- `obtain ⟨rfl, _⟩ := ‹_ = s0 ∧ _›`.
   · -- Functional correctness
     simp only [popcount32_spec, popcount32_spec_rec]
     bv_decide
   · -- Register frame condition
-    intro f hf
+    have hf := ‹¬_ ∈ [_, _, _, _]›
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hf
     obtain ⟨h0, h1, h31, hpc⟩ := hf
     simp only [state_simp_rules, h0, h1, h31, hpc, ne_eq, not_false_eq_true]
   · -- Memory frame condition
-    intro n addr h_separate
     simp only [memory_rules] at *
     repeat simp_mem
     rfl

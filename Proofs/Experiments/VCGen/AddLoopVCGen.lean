@@ -31,6 +31,10 @@ per-instruction `_cut`, `nextc_to_run_*` and `effects_of_nextc_*` lemmas there.
 open Std.WP ArmVCGen
 set_option experimental.vcgen true
 
+-- (v4.37) `vcgen` now destructures the precondition and substitutes its ghost-state
+-- equations (`s = s0`, `s = si`) itself, so the VCs no longer need the
+-- `obtain ⟨rfl, ..⟩ := ‹_ = si ∧ ..›` steps they used to start with.
+
 namespace AddLoop
 
 #genVCGenSpecs AddLoop.program
@@ -88,6 +92,9 @@ theorem seg_guard_spec (s0 : ArmState) :
     | (simp only [spec]; ac_rfl)
     | (simp only [zero_flag_of_cmp_zero, iff_self, true_and]
        exact ⟨x0_sub_one_le (by simp_all) (by simp_all), acc_step _ _ _⟩)
+    -- (v4.36) `vcgen` now leaves the loop-exit branch, whose PC is an `if` on the
+    -- guard, unsplit; the guard's two outcomes contradict the not-a-cut-point facts.
+    | simp_all [apply_ite (r StateField.PC), state_simp_rules]
 
 /-- From the entry to the loop guard, establishing `loop_inv`. -/
 theorem seg_entry_spec (s0 : ArmState) :
@@ -98,8 +105,7 @@ theorem seg_entry_spec (s0 : ArmState) :
   vcgen
   all_goals first
     | arm_vc_step
-    | (obtain ⟨hpre, rfl⟩ := ‹pre s0 ∧ _ = s0›
-       simp only [assert, cut, loop_inv, pre, read_pc, read_err, read_gpr] at *
+    | (simp only [assert, cut, loop_inv, pre, read_pc, read_err, read_gpr] at *
        arm_vc_final)
   all_goals simp only [zero_flag_of_cmp_zero, BitVec.le_refl, BitVec.sub_self, BitVec.add_zero]
 
@@ -170,8 +176,7 @@ theorem seg_entry_total (s0 si : ArmState) :
   vcgen
   all_goals first
     | arm_vc_step
-    | (obtain ⟨rfl, hpre, rfl⟩ := ‹_ = si ∧ pre s0 ∧ _ = s0›
-       simp only [assert, cut, loop_inv, pre, rank, read_pc, read_err, read_gpr] at *
+    | (simp only [assert, cut, loop_inv, pre, rank, read_pc, read_err, read_gpr] at *
        arm_vc_final)
   all_goals simp [zero_flag_of_cmp_zero]
 
@@ -183,14 +188,21 @@ theorem seg_guard_total (s0 si : ArmState) :
   vcgen
   all_goals first
     | arm_vc_step
-    | (obtain ⟨rfl, _⟩ := ‹_ = si ∧ _›
-       simp only [assert, cut, loop_inv, loop_post, pre, rank, read_pc, read_err, read_gpr] at *
+    | (simp only [assert, cut, loop_inv, loop_post, pre, rank, read_pc, read_err, read_gpr] at *
        arm_vc_final)
   all_goals first
     | (simp only [spec]; ac_rfl)
     | (simp only [zero_flag_of_cmp_zero, iff_self, true_and]
        exact ⟨⟨x0_sub_one_le (by simp_all) (by simp_all), acc_step _ _ _⟩, rank_step (by simp_all)⟩)
     | (simp only [spec]; exact ⟨by ac_rfl, by omega⟩)
+    -- (v4.36) `vcgen` now splits the postcondition's conjunction into separate VCs,
+    -- so the loop-body invariant and the `rank` decrease also arrive on their own.
+    | (simp only [zero_flag_of_cmp_zero, iff_self, true_and]
+       exact ⟨x0_sub_one_le (by simp_all) (by simp_all), acc_step _ _ _⟩)
+    | exact rank_step (by simp_all)
+    -- (v4.36) `vcgen` now leaves the loop-exit branch, whose PC is an `if` on the
+    -- guard, unsplit; the guard's two outcomes contradict the not-a-cut-point facts.
+    | simp_all [apply_ite (r StateField.PC), state_simp_rules]
 
 theorem seg_after_total (s0 si : ArmState) :
     ⦃ fun s => s = si ∧ (pre s0 ∧ loop_post s0 s ∧ r StateField.PC s = 0x4005b8#64) ⦄
@@ -200,8 +212,7 @@ theorem seg_after_total (s0 si : ArmState) :
   vcgen
   all_goals first
     | arm_vc_step
-    | (obtain ⟨rfl, _⟩ := ‹_ = si ∧ _›
-       simp only [assert, cut, loop_post, post, pre, rank, read_pc, read_err, read_gpr] at *
+    | (simp only [assert, cut, loop_post, post, pre, rank, read_pc, read_err, read_gpr] at *
        arm_vc_final)
 
 /-- Total correctness of AddLoop: `PartialCorrectness` and `Termination`. -/

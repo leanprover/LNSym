@@ -18,14 +18,14 @@ trace: [Tactic.address_normalization] ⚙️ reduceModOfLt 'x.toNat % 2 ^ w'
   simp only [address_normalization]
   rfl
 
-/-- info: 'eg₁' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'eg₁' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms eg₁
 
 theorem eg₂ {w} (x y : BitVec w)  (h : x.toNat + y.toNat < 2 ^ w) :
   (x + y).toNat = x.toNat + y.toNat := by
   simp [address_normalization]
 
-/-- info: 'eg₂' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'eg₂' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms eg₂
 
 set_option trace.Tactic.address_normalization true in
@@ -39,7 +39,7 @@ trace: [Tactic.address_normalization] ⚙️ canonicalizeBinConst '(HAdd.hAdd x 
   (x + y).toNat = (x.toNat + y.toNat) % 2 ^ w := by
   simp [address_normalization]
 
-/-- info: 'eg₂' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'eg₂' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms eg₂
 
 theorem eg₄ {w} (x y z : BitVec w)
@@ -48,14 +48,14 @@ theorem eg₄ {w} (x y z : BitVec w)
   (x * (y + z)).toNat = x.toNat * (y.toNat + z.toNat) := by
   simp [address_normalization]
 
-/-- info: 'eg₄' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'eg₄' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms eg₄
 
 theorem eg₅ {w} (x y : BitVec w) (h : x.toNat + y.toNat ≥ 2 ^ w) (h' : (x.toNat + y.toNat) - 2 ^ w < 2 ^ w) :
   (x + y).toNat = x.toNat + y.toNat - 2 ^ w := by
   simp [address_normalization]
 
-/-- info: 'eg₅' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'eg₅' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms eg₅
 
 set_option trace.Tactic.address_normalization true in
