@@ -106,11 +106,12 @@ theorem wpCmd_mono {c : ArmCmd} {Q Q' : ArmState → Prop} (hQ : ∀ s, Q s → 
 
 abbrev Assn := ArmState → Prop
 
+-- (v4.37) `PredTrans`'s constructor is private and `WP.wpTrans` is deprecated: the
+-- transformer is built with `PredTrans.mk`, which takes the monotonicity proof
+-- (formerly the `wp_trans_monotone` field).
 instance : WP ArmCmd Unit Assn EStack⟨⟩ where
-  wpTrans c := ⟨fun Q _epost s => wpCmd c (Q ()) s⟩
-  wp_trans_monotone c := by
-    intro Q Q' _ _ _ hQ s h
-    exact wpCmd_mono (fun s' h' => hQ () s' h') s h
+  trans c := Lean.Order.PredTrans.mk (fun Q _epost s => wpCmd c (Q ()) s)
+    (fun hQ _ s h => wpCmd_mono (fun s' h' => hQ () s' h') s h)
 
 variable {Q : Unit → Assn} {epost : EStack⟨⟩}
 

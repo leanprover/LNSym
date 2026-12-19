@@ -31,6 +31,10 @@ per-instruction `_cut`, `nextc_to_run_*` and `effects_of_nextc_*` lemmas there.
 open Std.WP ArmVCGen
 set_option experimental.vcgen true
 
+-- (v4.37) `vcgen` now destructures the precondition and substitutes its ghost-state
+-- equations (`s = s0`, `s = si`) itself, so the VCs no longer need the
+-- `obtain ⟨rfl, ..⟩ := ‹_ = si ∧ ..›` steps they used to start with.
+
 namespace AddLoop
 
 #genVCGenSpecs AddLoop.program
@@ -101,8 +105,7 @@ theorem seg_entry_spec (s0 : ArmState) :
   vcgen
   all_goals first
     | arm_vc_step
-    | (obtain ⟨hpre, rfl⟩ := ‹pre s0 ∧ _ = s0›
-       simp only [assert, cut, loop_inv, pre, read_pc, read_err, read_gpr] at *
+    | (simp only [assert, cut, loop_inv, pre, read_pc, read_err, read_gpr] at *
        arm_vc_final)
   all_goals simp only [zero_flag_of_cmp_zero, BitVec.le_refl, BitVec.sub_self, BitVec.add_zero]
 
@@ -173,8 +176,7 @@ theorem seg_entry_total (s0 si : ArmState) :
   vcgen
   all_goals first
     | arm_vc_step
-    | (obtain ⟨rfl, hpre, rfl⟩ := ‹_ = si ∧ pre s0 ∧ _ = s0›
-       simp only [assert, cut, loop_inv, pre, rank, read_pc, read_err, read_gpr] at *
+    | (simp only [assert, cut, loop_inv, pre, rank, read_pc, read_err, read_gpr] at *
        arm_vc_final)
   all_goals simp [zero_flag_of_cmp_zero]
 
@@ -186,8 +188,7 @@ theorem seg_guard_total (s0 si : ArmState) :
   vcgen
   all_goals first
     | arm_vc_step
-    | (obtain ⟨rfl, _⟩ := ‹_ = si ∧ _›
-       simp only [assert, cut, loop_inv, loop_post, pre, rank, read_pc, read_err, read_gpr] at *
+    | (simp only [assert, cut, loop_inv, loop_post, pre, rank, read_pc, read_err, read_gpr] at *
        arm_vc_final)
   all_goals first
     | (simp only [spec]; ac_rfl)
@@ -211,8 +212,7 @@ theorem seg_after_total (s0 si : ArmState) :
   vcgen
   all_goals first
     | arm_vc_step
-    | (obtain ⟨rfl, _⟩ := ‹_ = si ∧ _›
-       simp only [assert, cut, loop_post, post, pre, rank, read_pc, read_err, read_gpr] at *
+    | (simp only [assert, cut, loop_post, post, pre, rank, read_pc, read_err, read_gpr] at *
        arm_vc_final)
 
 /-- Total correctness of AddLoop: `PartialCorrectness` and `Termination`. -/
