@@ -13,6 +13,10 @@ See https://github.com/leanprover/LNSym/issues/252.
 
 section MayModifiedRegsTest
 
+-- Immediate branches: BL writes the link register, B does not.
+example : BR.mayModifiedRegs 0x15000000#32 = .ok [] := by rfl                 -- b .+64MiB
+example : BR.mayModifiedRegs 0x95000000#32 = .ok [.GPR 30#5] := by rfl        -- bl .+64MiB
+
 -- Single register, unsigned offset (no writeback)
 example : LDST.mayModifiedRegs 0xf9400408#32 = .ok [.GPR 8#5] := by rfl          -- ldr x8, [x0, #8]
 example : LDST.mayModifiedRegs 0xf9000408#32 = .ok [] := by rfl                  -- str x8, [x0, #8]

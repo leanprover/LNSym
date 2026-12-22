@@ -101,9 +101,13 @@ Return the indices of all the GPR/SFP registers that may be modified by the
 BR instruction `i`.
 -/
 def BR.mayModifiedRegs (i : BitVec 32) : Except Format (List RegType) :=
-  if let some _ := decode_branch i then
-    -- None of the branch instructions modify any GPR or SFP registers.
-    .ok []
+  if let some arm_inst := decode_branch i then
+    -- BL writes the link register; other supported branch instructions do not
+    -- modify any GPR or SFP registers.
+    match arm_inst with
+    | .BR (.Uncond_branch_imm inst) =>
+      if inst.op = 1#1 then .ok [.GPR 30#5] else .ok []
+    | _ => .ok []
   else
     .error
       f!"Instruction 0x{i.toHex} is not of class Branch Processing."
